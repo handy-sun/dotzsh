@@ -1320,6 +1320,9 @@ if _dotzsh_cmd_exists journalctl; then
 jnl() {
     journalctl -eu $1 | less +G
 }
+junl() {
+    journalctl --user -eu "$1" | less +G
+}
 jfxeu() {
     journalctl -n 150 -f -xeu $1
 }

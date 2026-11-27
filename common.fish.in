@@ -1131,6 +1131,10 @@ function jnl -d "Journalctl follow unit"
     journalctl -eu $argv[1] | less +G
 end
 
+function junl -d "Journalctl follow user unit"
+    journalctl --user -eu $argv[1] | less +G
+end
+
 function jfxeu -d "Journalctl follow and tail unit"
     journalctl -n 150 -f -xeu $argv[1]
 end
