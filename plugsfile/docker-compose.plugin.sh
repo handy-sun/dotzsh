@@ -30,6 +30,21 @@ _dotzsh_dcp_file() {
     printf '%s\n' "$dcp_file"
 }
 
+# Run one docker-compose action against every managed compose file, skipping
+# projects opted out with 'restart: no'. Extra arguments go to the action.
+_dotzsh_dcp_all() {
+    local dcp_file
+    if [[ -n ${ZSH_VERSION:-} ]]; then
+        setopt local_options null_glob
+    fi
+    for dcp_file in "$DKCP_DIR"/*/docker-compose.yml; do
+        [[ -f $dcp_file ]] || continue
+        if ! grep -iq 'restart: no' "$dcp_file"; then
+            docker-compose -f "$dcp_file" "$@"
+        fi
+    done
+}
+
 dcpupd() {
     local dcp_file
     dcp_file=$(_dotzsh_dcp_file dcpupd "$@") || return
@@ -67,16 +82,11 @@ dcppl() {
 }
 
 dcppal() {
-    local dcp_file
-    if [[ -n ${ZSH_VERSION:-} ]]; then
-        setopt local_options null_glob
-    fi
-    for dcp_file in "$DKCP_DIR"/*/docker-compose.yml; do
-        [[ -f $dcp_file ]] || continue
-        if ! grep -iq 'restart: no' "$dcp_file"; then
-            docker-compose -f "$dcp_file" pull
-        fi
-    done
+    _dotzsh_dcp_all pull
+}
+
+dcpfra() {
+    _dotzsh_dcp_all up -d --force-recreate --remove-orphans
 }
 
 dcpca() {

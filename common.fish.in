@@ -1894,6 +1894,17 @@ function dcppal -d "docker-compose pull for all services (excluding restart: no)
     end
 end
 
+function dcpfra -d "docker-compose up with force-recreate and remove-orphans for all services (excluding restart: no)"
+    for ctner in (ls "$DKCP_DIR")
+        set -l dcp_file "$DKCP_DIR/$ctner/docker-compose.yml"
+        if test -f "$dcp_file"
+            if not grep -iq 'restart: no' "$dcp_file"
+                docker-compose -f "$dcp_file" up -d --force-recreate --remove-orphans
+            end
+        end
+    end
+end
+
 function dcpca -d "cat docker-compose file with bat/cat"
     set -l dcp_file "$DKCP_DIR/$argv[1]/docker-compose.yml"
     if test -f "$dcp_file"

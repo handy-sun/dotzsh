@@ -52,19 +52,23 @@ run_dcp_checks() {
     local bat_log="$tmpdir/$shell_name-bat.log"
     local editor_log="$tmpdir/$shell_name-editor.log"
 
-    PATH="$bin_dir" \
+    MOCK_BIN="$bin_dir" \
     DKCP_DIR="$dcp_dir" \
     CONFIG="$config" \
     SHARED_PLUGIN="$shared_plugin" \
     MOCK_BAT_LOG="$bat_log" \
     MOCK_EDITOR_LOG="$editor_log" \
     MOCK_COMMAND_LOG="$compose_log" \
-    EDITOR="$bin_dir/editor" \
+    MOCK_EDITOR="$bin_dir/editor" \
     "$shell_bin" "$@" -c '
         set -e
+        ## Set PATH after startup files: NixOS /etc/zshenv reapplies the
+        ## environment and would otherwise bypass the mock binaries in zsh.
+        PATH="$MOCK_BIN"
+        EDITOR="$MOCK_EDITOR"
         source "$CONFIG"
 
-        for function_name in dcpupd dcpfru dcpdown dcpte dcprs dcppl dcppal dcpca dcped; do
+        for function_name in dcpupd dcpfru dcpdown dcpte dcprs dcppl dcppal dcpfra dcpca dcped; do
             typeset -f "$function_name" >/dev/null
         done
 
@@ -98,6 +102,7 @@ run_dcp_checks() {
         dcprs "svc one"
         dcppl "svc one"
         dcppal
+        dcpfra
 
         MOCK_COMMAND_LOG="$MOCK_BAT_LOG" dcpca "svc one"
         MOCK_COMMAND_LOG="$MOCK_EDITOR_LOG" dcped "svc one"
@@ -106,13 +111,15 @@ run_dcp_checks() {
     local compose_file="$dcp_dir/svc one/docker-compose.yml"
     local compose_prefix="[-f][$compose_file]"
     assert_count 1 "${compose_prefix}[up][-d]" "$compose_log" "$shell_name dcpupd"
-    assert_count 1 "${compose_prefix}[up][-d][--force-recreate][--remove-orphans]" "$compose_log" "$shell_name dcpfru"
+    assert_count 2 "${compose_prefix}[up][-d][--force-recreate][--remove-orphans]" "$compose_log" "$shell_name dcpfru and dcpfra"
     assert_count 1 "${compose_prefix}[down][--remove-orphans]" "$compose_log" "$shell_name dcpdown"
     assert_count 1 "${compose_prefix}[stop]" "$compose_log" "$shell_name dcpte"
     assert_count 1 "${compose_prefix}[restart]" "$compose_log" "$shell_name dcprs"
     assert_count 2 "${compose_prefix}[pull]" "$compose_log" "$shell_name dcppl and dcppal"
     assert_count 1 "[-f][$dcp_dir/pull/docker-compose.yml][pull]" "$compose_log" "$shell_name dcppal normal service"
     assert_count 0 "[-f][$dcp_dir/skip/docker-compose.yml][pull]" "$compose_log" "$shell_name dcppal restart:no service"
+    assert_count 1 "[-f][$dcp_dir/pull/docker-compose.yml][up][-d][--force-recreate][--remove-orphans]" "$compose_log" "$shell_name dcpfra normal service"
+    assert_count 0 "[-f][$dcp_dir/skip/docker-compose.yml][up][-d][--force-recreate][--remove-orphans]" "$compose_log" "$shell_name dcpfra restart:no service"
     assert_count 1 "[$compose_file]" "$bat_log" "$shell_name dcpca"
     assert_count 1 "[$compose_file]" "$editor_log" "$shell_name dcped"
 }
