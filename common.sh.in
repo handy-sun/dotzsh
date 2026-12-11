@@ -696,7 +696,13 @@ _bash_prompt_cmd() {
         return
     fi
 
-    PS1="\[\e[0m\]\[\033[0;32m\]\A \[\e[0;36m\]${shortPwd} \[\e[0;34m\]${jobIdx}\[\e[0m\]\[\e[0;${promFg}m\]\\$\[\e[0m\] "
+    ## Reference the values through variables instead of inlining them: bash
+    ## re-scans an inlined prompt string, so a directory named 'x\wz',
+    ## '${HOME}' or '$(cmd)' would be escape-decoded or executed on every
+    ## prompt. Variable expansion inserts the text as data, without a re-scan.
+    _dotzsh_bash_prompt_path=$shortPwd
+    _dotzsh_bash_prompt_status_fg=$promFg
+    PS1='\[\e[0m\]\[\033[0;32m\]\A \[\e[0;36m\]${_dotzsh_bash_prompt_path} \[\e[0;34m\]${_dotzsh_bash_prompt_jobs}\[\e[0m\]\[\e[0;${_dotzsh_bash_prompt_status_fg}m\]\$\[\e[0m\] '
 }
 
 ## ----------------------- alias ---------------------- [[[1
